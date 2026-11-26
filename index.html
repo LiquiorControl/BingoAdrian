@@ -1,577 +1,70 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bingo Adrián (v3.1 Voz Argentina)</title>
-    <!-- React y Dependencias -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        /* Animaciones y Efectos Personalizados */
-        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap');
-        
-        body { font-family: 'Montserrat', sans-serif; }
-        
-        @keyframes bounce-short { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-15px) scale(1.05); } }
-        .animate-bounce-short { animation: bounce-short 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
-        
-        /* Bola 3D */
-        .ball-3d {
-            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.1) 20%, transparent 60%),
-                        radial-gradient(circle at 50% 50%, var(--ball-color) 0%, #000 100%);
-            box-shadow: 0 10px 30px -5px rgba(0,0,0,0.5), inset 0 0 20px rgba(0,0,0,0.5);
-        }
-
-        /* Efecto Neon */
-        .neon-text { text-shadow: 0 0 10px currentColor; }
-        .neon-box { box-shadow: 0 0 15px var(--glow-color); border-color: var(--glow-color) !important; }
-
-        @media print { @page { size: A4; margin: 10mm; } body { background: white; } .no-print { display: none !important; } }
-        
-        /* Scrollbar bonito */
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); }
-        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
-
-        #loading-screen { position: fixed; inset: 0; background: #0f172a; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; }
-        .spinner { width: 50px; height: 50px; border: 4px solid rgba(255,255,255,0.1); border-top-color: #ec4899; border-radius: 50%; animation: spin 1s linear infinite; }
-        @keyframes spin { to { transform: rotate(360deg); } }
-    </style>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0f172a">
+<title>Bingo Adrián</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap');
+*{box-sizing:border-box}body{margin:0;background:#ffffff;color:#172554;font-family:Montserrat,Arial,sans-serif;min-height:100vh;overflow-x:hidden}
+@keyframes pop{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-12px) scale(1.04)}}
+@keyframes aura{0%,100%{filter:drop-shadow(0 0 10px var(--ball-color)) drop-shadow(0 0 25px var(--ball-color))}50%{filter:drop-shadow(0 0 18px var(--ball-color)) drop-shadow(0 0 42px var(--ball-color))}}
+.pop{animation:pop .6s cubic-bezier(.34,1.56,.64,1),aura 2.5s ease-in-out infinite}
+.ball{background:radial-gradient(circle at 30% 22%,color-mix(in srgb,var(--ball-color),white 32%) 0%,var(--ball-color) 48%,color-mix(in srgb,var(--ball-color),black 20%) 100%);box-shadow:0 12px 30px -4px #173b7230,inset 0 3px 10px #ffffff65,0 0 20px color-mix(in srgb,var(--ball-color),transparent 35%),0 0 45px color-mix(in srgb,var(--ball-color),transparent 70%);border:3px solid color-mix(in srgb,var(--ball-color),white 18%)}
+.neon{text-shadow:0 0 8px currentColor,0 0 18px currentColor,0 0 32px currentColor}.glow{box-shadow:0 0 12px var(--glow-color),0 0 28px var(--glow-color),inset 0 0 15px color-mix(in srgb,var(--glow-color),transparent 60%);border-color:var(--glow-color)!important}
+button:not(.x){transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;box-shadow:0 0 12px #f20d2f33,0 0 20px #00a6e822}
+button:not(.x):hover:not(:disabled){filter:brightness(1.16);transform:translateY(-2px);box-shadow:0 0 18px #ff790066,0 0 34px #00a6e855,0 0 42px #ed075b33}
+button:focus-visible{outline:2px solid #f0abfc;outline-offset:3px}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:#ffffff35;border-radius:9px}
+@media print{@page{size:A4;margin:10mm}body{background:white;color:#111}.no-print{display:none!important}}
+</style>
 </head>
-<body class="bg-[#0f172a] text-white overflow-x-hidden min-h-screen relative selection:bg-pink-500 selection:text-white">
-
-    <!-- Fondo ambiental -->
-    <div class="fixed inset-0 z-0 pointer-events-none">
-        <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-purple-600/20 rounded-full blur-[120px]"></div>
-        <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-600/20 rounded-full blur-[120px]"></div>
-    </div>
-
-    <div id="loading-screen">
-        <div class="spinner mb-6"></div>
-        <h2 class="text-2xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-violet-500">ADRIÁN BINGO</h2>
-        <p class="text-slate-500 text-sm mt-2 font-bold">CARGANDO...</p>
-    </div>
-    <div id="root" class="relative z-10"></div>
-
-    <script type="text/babel">
-        const { useState, useEffect, useRef } = React;
-        
-        const APP_VERSION = "v3.1"; 
-
-        // --- ICONOS ---
-        const Icon = ({ p, size=24, cls="" }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={cls}>{p}</svg>;
-        const Play = (p) => <Icon p={<polygon points="5 3 19 12 5 21 5 3" />} {...p}/>;
-        const Pause = (p) => <Icon p={<g><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></g>} {...p}/>;
-        const RotateCcw = (p) => <Icon p={<g><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></g>} {...p}/>;
-        const Volume2 = (p) => <Icon p={<g><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M19.07 4.93a10 10 0 0 1 0 14.14" /><path d="M15.54 8.46a5 5 0 0 1 0 7.07" /></g>} {...p}/>;
-        const VolumeX = (p) => <Icon p={<g><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><line x1="23" y1="9" x2="17" y2="15" /><line x1="17" y1="9" x2="23" y2="15" /></g>} {...p}/>;
-        const MusicNote = (p) => <Icon p={<g><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></g>} {...p}/>;
-        const MusicOff = (p) => <Icon p={<g><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /><line x1="2" y1="2" x2="22" y2="22" /></g>} {...p}/>;
-        const ChevronRight = (p) => <Icon p={<polyline points="9 18 15 12 9 6" />} {...p}/>;
-        const Settings = (p) => <Icon p={<g><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></g>} {...p}/>;
-        const CheckCircle = (p) => <Icon p={<g><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></g>} {...p}/>;
-        const X = (p) => <Icon p={<g><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></g>} {...p}/>;
-        const Smartphone = (p) => <Icon p={<g><rect x="5" y="2" width="14" height="20" rx="2" ry="2" /><line x1="12" y1="18" x2="12.01" y2="18" /></g>} {...p}/>;
-        const FileText = (p) => <Icon p={<g><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></g>} {...p}/>;
-        const Wand2 = (p) => <Icon p={<g><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><circle cx="11" cy="11" r="8" opacity="0"/></g>} {...p}/>;
-        const Palette = (p) => <Icon p={<g><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></g>} {...p}/>;
-
-        // --- TEMAS (Actualizados con degradados) ---
-        const THEMES = {
-            blue:   { name: "Azul",   grad: "from-blue-600 to-indigo-600", accent: "text-blue-400", glow: "#3b82f6", border: "border-blue-500/30" },
-            red:    { name: "Rojo",   grad: "from-red-600 to-pink-600",    accent: "text-red-400",  glow: "#ef4444", border: "border-red-500/30" },
-            green:  { name: "Verde",  grad: "from-emerald-500 to-teal-600",accent: "text-emerald-400", glow: "#10b981", border: "border-emerald-500/30" },
-            purple: { name: "Morado", grad: "from-violet-600 to-purple-600",accent: "text-violet-400", glow: "#8b5cf6", border: "border-violet-500/30" },
-            orange: { name: "Naranja",grad: "from-orange-500 to-amber-600",accent: "text-orange-400", glow: "#f97316", border: "border-orange-500/30" },
-            pink:   { name: "Rosa",   grad: "from-pink-500 to-rose-600",   accent: "text-pink-400",   glow: "#ec4899", border: "border-pink-500/30" },
-        };
-
-        const mulberry32 = (a) => () => { let t = a += 0x6D2B79F5; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-        const generateCardData = (sn) => {
-            const rng = mulberry32(sn);
-            const ranges = [[1,9],[10,19],[20,29],[30,39],[40,49],[50,59],[60,69],[70,79],[80,90]];
-            let rows = [[],[],[]], colsArr = Array(9).fill(0).map(()=>[]);
-            for(let c=0; c<9; c++) {
-                let [min,max] = ranges[c];
-                let nums = new Set();
-                while(nums.size < 3) nums.add(Math.floor(rng()*(max-min+1))+min);
-                let sorted = [...nums].sort((a,b)=>a-b);
-                colsArr[c] = sorted; 
-            }
-            const grid = Array(3).fill(null).map(()=>Array(9).fill(0));
-            const rowConfigs = [];
-            for(let r=0; r<3; r++) {
-                let cols=[0,1,2,3,4,5,6,7,8];
-                for(let i=8; i>0; i--) { const j=Math.floor(rng()*(i+1)); [cols[i],cols[j]]=[cols[j],cols[i]]; }
-                rowConfigs.push(cols.slice(0,5).sort((a,b)=>a-b));
-            }
-            const colNums = Array(9).fill(null).map(()=>[]);
-            for(let r=0; r<3; r++) {
-                rowConfigs[r].forEach(cIdx => {
-                    const [min,max] = ranges[cIdx];
-                    let n; do { n=Math.floor(rng()*(max-min+1))+min; } while(colNums[cIdx].includes(n));
-                    colNums[cIdx].push(n); colNums[cIdx].sort((a,b)=>a-b);
-                });
-            }
-            for(let c=0; c<9; c++) {
-                const nums = colNums[c];
-                const activeRows = [0,1,2].filter(r => rowConfigs[r].includes(c));
-                activeRows.forEach((r,i) => { if(nums[i]) grid[r][c] = nums[i]; });
-            }
-            return grid;
-        };
-
-        const BingoApp = () => {
-            const TOTAL_NUMBERS = 90;
-            const [drawnNumbers, setDrawnNumbers] = useState([]);
-            const [currentNumber, setCurrentNumber] = useState(null);
-            const [isAutoPlaying, setIsAutoPlaying] = useState(false);
-            const [gameSpeed, setGameSpeed] = useState(3000);
-            const [soundEnabled, setSoundEnabled] = useState(true);
-            const [musicEnabled, setMusicEnabled] = useState(false);
-            const [gameOver, setGameOver] = useState(false);
-            const [showTools, setShowTools] = useState(false);
-            const [toolTab, setToolTab] = useState('check');
-            const [checkSerial, setCheckSerial] = useState('');
-            const [checkResult, setCheckResult] = useState(null);
-            const [printSerialStart, setPrintSerialStart] = useState(1000);
-            const [printCount, setPrintCount] = useState(4);
-            const [generatedCards, setGeneratedCards] = useState([]);
-            const [theme, setTheme] = useState("blue");
-            const [showMagic, setShowMagic] = useState(false);
-            const [magicCode, setMagicCode] = useState("");
-            const [isMagicAuthenticated, setIsMagicAuthenticated] = useState(false);
-            const [magicSerial, setMagicSerial] = useState("");
-            const [magicEnabled, setMagicEnabled] = useState(false);
-            const [magicClicks, setMagicClicks] = useState(0); 
-            const [voices, setVoices] = useState([]); // Nueva variable para guardar las voces disponibles
-
-            const autoPlayRef = useRef(null);
-            const audioRef = useRef(null);
-            const MUSIC_URL = "https://commondatastorage.googleapis.com/codeskulptor-assets/Epoq-Lepidoptera.ogg";
-
-            const T = THEMES[theme];
-
-            // Cargar voces cuando estén disponibles
-            useEffect(() => {
-                const loadVoices = () => {
-                    const available = window.speechSynthesis.getVoices();
-                    setVoices(available);
-                };
-                
-                loadVoices();
-                // Algunos navegadores cargan las voces de forma asíncrona
-                if (window.speechSynthesis.onvoiceschanged !== undefined) {
-                    window.speechSynthesis.onvoiceschanged = loadVoices;
-                }
-                
-                document.getElementById('loading-screen').style.display = 'none';
-            }, []);
-
-            useEffect(() => {
-                if (isAutoPlaying && !gameOver) autoPlayRef.current = setInterval(drawBall, gameSpeed);
-                else clearInterval(autoPlayRef.current);
-                return () => clearInterval(autoPlayRef.current);
-            }, [isAutoPlaying, drawnNumbers, gameSpeed, gameOver]);
-
-            useEffect(() => {
-                if (audioRef.current) {
-                    audioRef.current.volume = 0.5;
-                    if (musicEnabled) audioRef.current.play().catch(e => console.log("Click para audio"));
-                    else audioRef.current.pause();
-                }
-            }, [musicEnabled]);
-
-            const toggleMusic = () => {
-                const newState = !musicEnabled;
-                setMusicEnabled(newState);
-                if (audioRef.current) {
-                    if (newState) {
-                        audioRef.current.volume = 0.5;
-                        audioRef.current.play().catch(e=>{});
-                    } else { audioRef.current.pause(); }
-                }
-            };
-
-            const drawBall = () => {
-                if (drawnNumbers.length >= TOTAL_NUMBERS) { setGameOver(true); setIsAutoPlaying(false); speak("Fin del juego"); return; }
-                let n;
-                let usedMagic = false;
-                if (magicEnabled && magicSerial) {
-                    const s = parseInt(magicSerial);
-                    if (s) {
-                        const magicGrid = generateCardData(s);
-                        const neededNumbers = magicGrid.flat().filter(num => num !== 0 && !drawnNumbers.includes(num));
-                        if (neededNumbers.length > 0 && Math.random() < 0.5) {
-                            const randomIndex = Math.floor(Math.random() * neededNumbers.length);
-                            n = neededNumbers[randomIndex];
-                            usedMagic = true;
-                        }
-                    }
-                }
-                if (!usedMagic) {
-                    do { n = Math.floor(Math.random() * TOTAL_NUMBERS) + 1; } while (drawnNumbers.includes(n));
-                }
-                setDrawnNumbers(p => [...p, n]); setCurrentNumber(n); speak(n);
-            };
-
-            const resetGame = () => { setIsAutoPlaying(false); setDrawnNumbers([]); setCurrentNumber(null); setGameOver(false); setCheckResult(null); speak("Reinicio"); };
-            
-            // Función auxiliar para encontrar la mejor voz
-            const getBestVoice = (langCode) => {
-                if (voices.length === 0) return null;
-                
-                if (langCode === 'es') {
-                    // Prioridad 1: Argentina
-                    const arVoice = voices.find(v => v.lang === 'es-AR');
-                    if (arVoice) return arVoice;
-                    
-                    // Prioridad 2: México / Latinoamérica (suena más cercano a AR que a ES)
-                    const latVoice = voices.find(v => ['es-MX', 'es-US', 'es-419'].includes(v.lang));
-                    if (latVoice) return latVoice;
-                    
-                    // Prioridad 3: Cualquier español
-                    return voices.find(v => v.lang.startsWith('es'));
-                }
-                return voices.find(v => v.lang.startsWith('en'));
-            };
-
-            const speak = (txt) => {
-                if (!soundEnabled || !window.speechSynthesis) return;
-                window.speechSynthesis.cancel();
-                
-                const u1 = new SpeechSynthesisUtterance(txt.toString());
-                const esVoice = getBestVoice('es');
-                if (esVoice) u1.voice = esVoice;
-                u1.lang = esVoice ? esVoice.lang : 'es-AR'; // Fallback forzoso
-                window.speechSynthesis.speak(u1);
-                
-                if (typeof txt === 'number') { 
-                    const u2 = new SpeechSynthesisUtterance(txt.toString());
-                    const enVoice = getBestVoice('en');
-                    if (enVoice) u2.voice = enVoice;
-                    u2.lang = 'en-US'; 
-                    window.speechSynthesis.speak(u2); 
-                }
-            };
-
-            const handleCheckCard = () => {
-                const s = parseInt(checkSerial); if(!s) return;
-                const g = generateCardData(s);
-                let rowsRes = [], total=0;
-                g.forEach(r => {
-                    const matches = r.filter(n=>n!==0 && drawnNumbers.includes(n)).length;
-                    total += matches;
-                    rowsRes.push({ m: matches, s: matches===5?'Línea':matches===3?'Terna':'Nada' });
-                });
-                let prize = total===15 ? "¡BINGO!" : rowsRes.some(r=>r.s==='Línea') ? "¡LÍNEA!" : rowsRes.some(r=>r.s==='Terna') ? "¡TERNA!" : "Sin Premio";
-                setCheckResult({ s, grid: g, analysis: { rows: rowsRes, mainPrize: prize } });
-            };
-
-            const handlePrint = () => {
-                const cards=[]; for(let i=0; i<printCount; i++) cards.push({s:parseInt(printSerialStart)+i, g:generateCardData(parseInt(printSerialStart)+i)});
-                setGeneratedCards(cards);
-            };
-            const openPrintWindow = () => {
-                const chunks=[]; for(let i=0; i<generatedCards.length; i+=3) chunks.push(generatedCards.slice(i,i+3));
-                const w = window.open('','_blank');
-                w.document.write(`<html><head><title>Cartones</title><style>@page{size:A4;margin:10mm}body{font-family:sans-serif}.page{height:270mm;display:flex;flex-direction:column;justify-content:space-between;page-break-after:always;padding:10px;box-sizing:border-box}.page:last-child{page-break-after:auto}.card{border:3px solid #000;padding:15px;border-radius:12px}.head{display:flex;justify-content:space-between;margin-bottom:10px;font-weight:bold;border-bottom:2px solid #eee}.grid{display:grid;grid-template-columns:repeat(9,1fr);gap:0;border:2px solid #000}.cell{border:1px solid #000;height:60px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800}.empty{background:#f0f0f0}@media print{.no-print{display:none}}</style></head><body><div class="no-print" style="text-align:center;padding:20px"><button onclick="window.print()" style="padding:10px 20px;background:#2563eb;color:white;border:none;border-radius:5px;cursor:pointer">🖨️ Imprimir PDF</button></div>${chunks.map(ch=>`<div class="page">${ch.map(c=>`<div class="card"><div class="head"><span style="color:#dc2626">BINGO ADRIÁN</span><span>Serie #${c.s}</span></div><div class="grid">${c.g.flat().map(n=>`<div class="cell ${n===0?'empty':''}">${n||''}</div>`).join('')}</div></div>`).join('')}</div>`).join('')}</body></html>`);
-                w.document.close();
-            };
-
-            const getBallColor = (n) => {
-                if(n<=10) return "#ef4444"; // Red
-                if(n<=20) return "#f97316"; // Orange
-                if(n<=30) return "#f59e0b"; // Amber
-                if(n<=40) return "#84cc16"; // Lime
-                if(n<=50) return "#10b981"; // Green
-                if(n<=60) return "#14b8a6"; // Teal
-                if(n<=70) return "#3b82f6"; // Blue
-                if(n<=80) return "#6366f1"; // Indigo
-                return "#ec4899"; // Pink
-            };
-
-            const handleMagicLogin = () => {
-                if (magicCode === "0313") {
-                    setIsMagicAuthenticated(true);
-                } else {
-                    alert("Código incorrecto");
-                }
-            };
-
-            return (
-                <div className="min-h-screen p-4 font-sans relative">
-                    <audio ref={audioRef} src={MUSIC_URL} loop />
-
-                    <div className="max-w-7xl mx-auto">
-                        <div className="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4">
-                            <h1 className="text-4xl font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-white to-slate-400 drop-shadow-lg">
-                                BINGO <span className={`bg-clip-text text-transparent bg-gradient-to-r ${T.grad}`}>ADRIÁN</span>
-                            </h1>
-                            <a href="mobile.html" className="flex items-center gap-2 bg-slate-800/50 backdrop-blur-md text-white px-5 py-2.5 rounded-2xl hover:bg-slate-700/50 transition border border-white/10 shadow-lg group">
-                                <Smartphone size={20} className="text-slate-400 group-hover:text-white transition"/> <span className="text-sm font-bold tracking-wide">MÓVIL</span>
-                            </a>
-                        </div>
-
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                            
-                            {/* PANEL IZQUIERDO: CONTROLES */}
-                            <div className="lg:col-span-4 flex flex-col items-center bg-slate-800/40 backdrop-blur-xl p-8 rounded-[2rem] shadow-2xl border border-white/5 sticky top-4 h-fit z-10">
-                                <div className="w-full flex justify-between text-xs font-bold tracking-wider text-slate-400 mb-6 uppercase">
-                                    <span>Bolas: <span className="text-white text-base">{drawnNumbers.length}</span> / 90</span>
-                                    <span>{currentNumber ? 'ÚLTIMA' : 'ESPERANDO'}</span>
-                                </div>
-                                
-                                <div className="my-2 flex flex-col items-center justify-center min-h-[200px] w-full relative">
-                                    <div 
-                                        className={`w-48 h-48 rounded-full flex items-center justify-center transition-all duration-500 relative z-10 ${currentNumber ? 'ball-3d animate-bounce-short' : 'bg-slate-700/50 border-4 border-slate-600/30'}`}
-                                        style={currentNumber ? {'--ball-color': getBallColor(currentNumber)} : {}}
-                                    >
-                                        <span className="text-8xl font-black text-white drop-shadow-md tracking-tighter">
-                                            {currentNumber||"--"}
-                                        </span>
-                                    </div>
-                                    
-                                    {/* Sombra de la bola */}
-                                    <div className="w-32 h-4 bg-black/40 blur-xl rounded-[100%] absolute bottom-2 transition-all duration-500" style={{transform: currentNumber ? 'scale(1)' : 'scale(0.8)', opacity: currentNumber ? 0.6 : 0.2 }}></div>
-
-                                    {/* Últimas bolas */}
-                                    <div className="flex gap-3 mt-8 overflow-hidden p-2 justify-center w-full mask-linear">
-                                        {drawnNumbers.slice(0,-1).slice(-5).reverse().map((n,i)=> (
-                                            <div key={i} 
-                                                className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg text-white shadow-lg border border-white/10"
-                                                style={{background: getBallColor(n)}}
-                                            >
-                                                {n}
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="w-full space-y-4 mt-6">
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <button onClick={()=>setIsAutoPlaying(!isAutoPlaying)} className={`flex items-center justify-center gap-2 py-4 rounded-2xl font-bold text-white shadow-lg transition-all active:scale-95 bg-gradient-to-br ${isAutoPlaying ? 'from-orange-500 to-red-500 shadow-orange-900/20' : `${T.grad} shadow-lg`} hover:brightness-110`}>
-                                            {isAutoPlaying?<><Pause/> PAUSAR</>:<><Play/> AUTO</>}
-                                        </button>
-                                        <button onClick={drawBall} disabled={isAutoPlaying} className="flex items-center justify-center gap-2 py-4 rounded-2xl font-bold bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-900/20 transition-all active:scale-95 disabled:opacity-50 hover:brightness-110">
-                                            SACAR <ChevronRight/>
-                                        </button>
-                                    </div>
-                                    
-                                    <div className="grid grid-cols-4 gap-2">
-                                        <button onClick={resetGame} className="col-span-2 flex items-center justify-center gap-2 py-3 rounded-xl font-bold bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 transition backdrop-blur-sm border border-white/5">
-                                            <RotateCcw size={18}/> Reiniciar
-                                        </button>
-                                        <button onClick={()=>setShowTools(true)} className={`col-span-1 flex items-center justify-center rounded-xl font-bold bg-gradient-to-br ${T.grad} text-white shadow-lg hover:scale-105 transition`} title="Cartones">
-                                            <FileText size={20}/>
-                                        </button>
-                                        <button onClick={()=>setShowMagic(true)} className="col-span-1 flex items-center justify-center rounded-xl font-bold bg-slate-700/50 text-slate-400 hover:text-white hover:bg-slate-600/50 transition border border-white/5" title="Ajustes">
-                                            <Settings size={20}/>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Controles de Audio y Velocidad */}
-                                <div className="mt-8 w-full pt-6 border-t border-white/10">
-                                    <div className="flex gap-3 mb-6">
-                                        <button onClick={()=>setSoundEnabled(!soundEnabled)} className={`flex-1 flex flex-col items-center justify-center gap-1 py-3 rounded-2xl text-xs font-bold transition border ${soundEnabled ? `bg-gradient-to-br ${T.grad} border-transparent text-white` : 'bg-slate-800/50 border-white/10 text-slate-500'}`}>
-                                            {soundEnabled ? <Volume2 size={20}/> : <VolumeX size={20}/>}
-                                            <span>VOZ</span>
-                                        </button>
-                                        <button onClick={toggleMusic} className={`flex-1 flex flex-col items-center justify-center gap-1 py-3 rounded-2xl text-xs font-bold transition border ${musicEnabled ? 'bg-gradient-to-br from-pink-500 to-rose-500 border-transparent text-white' : 'bg-slate-800/50 border-white/10 text-slate-500'}`}>
-                                            {musicEnabled ? <MusicNote size={20}/> : <MusicOff size={20}/>}
-                                            <span>MÚSICA</span>
-                                        </button>
-                                    </div>
-                                    
-                                    <div className="relative pt-1">
-                                        <input type="range" min="1000" max="15000" step="1000" value={16000 - gameSpeed} onChange={e=>setGameSpeed(16000 - Number(e.target.value))} 
-                                            className={`w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-${theme === 'black' ? 'white' : 'blue-500'}`} 
-                                        />
-                                        <div className="flex justify-between text-[10px] font-bold text-slate-500 mt-2 uppercase tracking-wide">
-                                            <span>Lento</span>
-                                            <span>Velocidad</span>
-                                            <span>Rápido</span>
-                                        </div>
-                                    </div>
-
-                                    <div className="flex justify-center mt-6 opacity-30 hover:opacity-100 transition">
-                                        <span className="text-[10px] font-mono text-white bg-white/10 px-2 py-1 rounded-full">{APP_VERSION}</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* PANEL DERECHO: TABLERO */}
-                            <div className="lg:col-span-8 bg-slate-800/40 backdrop-blur-xl p-6 sm:p-8 rounded-[2rem] shadow-2xl border border-white/5">
-                                <div className="grid grid-cols-10 gap-2 sm:gap-3">
-                                    {Array.from({length:90},(_,i)=>i+1).map(n => {
-                                        const active = drawnNumbers.includes(n);
-                                        const curr = currentNumber===n;
-                                        const color = getBallColor(n);
-                                        
-                                        return (
-                                            <div key={n} 
-                                                className={`aspect-square flex items-center justify-center rounded-xl font-bold text-sm sm:text-lg transition-all duration-500 relative
-                                                ${curr 
-                                                    ? 'z-20 scale-125 text-white neon-box bg-slate-900 border-2' 
-                                                    : active 
-                                                        ? 'bg-slate-700/80 text-white shadow-inner border border-white/10' 
-                                                        : 'bg-slate-800/30 text-slate-600 border border-transparent'
-                                                }`}
-                                                style={curr ? {'--glow-color': color} : {}}
-                                            >
-                                                {/* Punto de luz si está activo */}
-                                                {active && !curr && (
-                                                    <div className="absolute w-1.5 h-1.5 rounded-full top-1.5 right-1.5 opacity-80" style={{background: color}}></div>
-                                                )}
-                                                <span className={curr ? 'neon-text' : ''} style={active ? {color: curr ? 'white' : color} : {}}>{n}</span>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* MODALES CON DISEÑO FASHION */}
-                        {/* Modal Cartones */}
-                        {showTools && <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
-                            <div className="bg-slate-900 w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col border border-white/10">
-                                <div className="p-6 border-b border-white/5 flex justify-between items-center bg-white/5">
-                                    <h2 className={`font-black text-xl flex gap-3 items-center ${T.accent}`}><FileText/> GESTIÓN DE CARTONES</h2>
-                                    <button onClick={()=>setShowTools(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/20 transition"><X size={18}/></button>
-                                </div>
-                                <div className="flex border-b border-white/5 p-1 bg-black/20">
-                                    <button onClick={()=>setToolTab('check')} className={`flex-1 py-3 rounded-xl text-sm font-bold transition ${toolTab==='check'? `bg-white/10 text-white shadow` : 'text-slate-500 hover:text-slate-300'}`}>Verificar</button>
-                                    <button onClick={()=>setToolTab('print')} className={`flex-1 py-3 rounded-xl text-sm font-bold transition ${toolTab==='print'? `bg-white/10 text-white shadow` : 'text-slate-500 hover:text-slate-300'}`}>Imprimir</button>
-                                </div>
-                                <div className="p-8 overflow-y-auto">
-                                    {toolTab==='check' && <div className="space-y-6">
-                                        <div className="flex gap-3">
-                                            <input type="number" placeholder="Nº Serie" className="flex-1 bg-black/30 border border-white/10 text-white p-4 rounded-xl focus:border-blue-500 focus:outline-none text-lg font-mono tracking-widest" value={checkSerial} onChange={e=>setCheckSerial(e.target.value)}/>
-                                            <button onClick={handleCheckCard} className={`bg-gradient-to-r ${T.grad} text-white px-8 rounded-xl font-bold shadow-lg hover:brightness-110 active:scale-95 transition`}>Verificar</button>
-                                        </div>
-                                        {checkResult && <div className="bg-white/5 p-6 rounded-2xl border border-white/10">
-                                            <div className="flex justify-between mb-4 items-center">
-                                                <span className="font-bold text-white text-lg">Cartón <span className="text-blue-400 font-mono">#{checkResult.s}</span></span>
-                                                <span className={`px-4 py-1 rounded-full text-xs font-black uppercase tracking-wider ${checkResult.analysis.mainPrize.includes('!') ? 'bg-gradient-to-r from-yellow-400 to-orange-500 text-black shadow-lg shadow-orange-500/20' : 'bg-slate-700 text-slate-400'}`}>{checkResult.analysis.mainPrize}</span>
-                                            </div>
-                                            <div className="space-y-2">
-                                                {checkResult.grid.map((r,i)=>
-                                                    <div key={i} className="grid grid-cols-9 gap-1">
-                                                        {r.map((n,j)=><div key={j} className={`h-10 flex items-center justify-center text-sm font-bold rounded-lg transition ${n===0?'bg-transparent':drawnNumbers.includes(n)?'bg-green-500 text-white shadow-lg shadow-green-500/30 scale-105':'bg-white/10 text-white/50 border border-white/5'}`}>{n||''}</div>)}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>}
-                                    </div>}
-                                    {toolTab==='print' && <div className="space-y-6">
-                                        <div className="grid grid-cols-2 gap-6">
-                                            <div>
-                                                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 block">Serie Inicial</label>
-                                                <input type="number" className="w-full bg-black/30 border border-white/10 text-white p-4 rounded-xl focus:border-blue-500 focus:outline-none" value={printSerialStart} onChange={e=>setPrintSerialStart(e.target.value)}/>
-                                            </div>
-                                            <div>
-                                                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 block">Cantidad</label>
-                                                <input type="number" className="w-full bg-black/30 border border-white/10 text-white p-4 rounded-xl focus:border-blue-500 focus:outline-none" value={printCount} onChange={e=>setPrintCount(e.target.value)}/>
-                                            </div>
-                                        </div>
-                                        <div className="pt-4 flex flex-col gap-3">
-                                            <button onClick={handlePrint} className="w-full bg-slate-700 hover:bg-slate-600 text-white py-4 rounded-xl font-bold border border-white/5 transition">1. Generar Vista Previa</button>
-                                            {generatedCards.length>0 && <button onClick={openPrintWindow} className="w-full bg-gradient-to-r from-emerald-500 to-green-600 text-white py-4 rounded-xl font-bold shadow-lg shadow-emerald-900/20 hover:brightness-110 active:scale-95 transition animate-bounce-short">2. Descargar PDF</button>}
-                                        </div>
-                                    </div>}
-                                </div>
-                            </div>
-                        </div>}
-
-                        {/* Modal Configuración & Magic (STEALTH) */}
-                        {showMagic && <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
-                            <div className="bg-slate-900 w-full max-w-sm rounded-3xl shadow-2xl p-8 border border-white/10">
-                                <div className="flex justify-between items-center mb-8">
-                                    <h2 onClick={() => setMagicClicks(c => c + 1)} className="font-black text-xl flex items-center gap-3 text-white cursor-pointer select-none tracking-wide">
-                                        <Settings className="text-slate-500"/> AJUSTES
-                                    </h2>
-                                    <button onClick={() => { setShowMagic(false); setMagicClicks(0); setIsMagicAuthenticated(false); setMagicCode(""); }} className="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 text-slate-400 hover:bg-white/20 hover:text-white transition"><X size={18}/></button>
-                                </div>
-
-                                <div className="mb-8">
-                                    <h3 className="text-[10px] font-bold text-slate-500 uppercase mb-4 flex items-center gap-2 tracking-widest"><Palette size={12}/> Estilo Visual</h3>
-                                    <div className="flex justify-between gap-2 p-2 bg-black/20 rounded-2xl border border-white/5">
-                                        {Object.entries(THEMES).map(([key, t]) => (
-                                            <button 
-                                                key={key}
-                                                onClick={() => setTheme(key)}
-                                                className={`w-8 h-8 rounded-full bg-gradient-to-br ${t.grad} transition-all duration-300 ${theme === key ? 'scale-110 ring-2 ring-white ring-offset-2 ring-offset-slate-900' : 'opacity-50 hover:opacity-100 hover:scale-105'}`}
-                                                title={t.name}
-                                            />
-                                        ))}
-                                    </div>
-                                </div>
-
-                                {(magicClicks >= 5 || isMagicAuthenticated) && (
-                                    <div className="animate-bounce-short">
-                                        <div className="w-full h-px bg-white/10 my-6"></div>
-                                        
-                                        {!isMagicAuthenticated ? (
-                                            <div className="space-y-4">
-                                                <input 
-                                                    type="password" 
-                                                    className="w-full bg-black/40 border border-white/10 text-white p-4 rounded-xl text-center tracking-[0.5em] text-lg focus:border-purple-500 focus:outline-none transition" 
-                                                    placeholder="····"
-                                                    value={magicCode}
-                                                    onChange={(e) => setMagicCode(e.target.value)}
-                                                />
-                                                <button onClick={handleMagicLogin} className="w-full bg-white text-black py-3 rounded-xl font-black hover:bg-slate-200 transition">DESBLOQUEAR</button>
-                                            </div>
-                                        ) : (
-                                            <div className="space-y-6">
-                                                <div className="bg-purple-900/20 border border-purple-500/30 p-5 rounded-2xl relative overflow-hidden">
-                                                    <div className="absolute top-0 right-0 w-20 h-20 bg-purple-500/20 blur-2xl rounded-full"></div>
-                                                    
-                                                    <div className="flex items-center gap-2 text-purple-400 font-black mb-1 relative z-10">
-                                                        <Wand2 size={18}/> MAGIC MODE
-                                                    </div>
-                                                    <p className="text-xs text-purple-300/60 mb-4 relative z-10">Algoritmo de probabilidad aumentada.</p>
-                                                    
-                                                    <div className="mb-4 relative z-10">
-                                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Serial Objetivo</label>
-                                                        <input 
-                                                            type="number" 
-                                                            className="w-full bg-black/40 border border-white/10 text-white p-3 rounded-xl focus:border-purple-500 focus:outline-none font-mono" 
-                                                            placeholder="0000"
-                                                            value={magicSerial}
-                                                            onChange={(e) => setMagicSerial(e.target.value)}
-                                                        />
-                                                    </div>
-
-                                                    <div className="flex items-center gap-3 relative z-10">
-                                                        <span className="text-xs font-bold text-slate-300 flex-1">Estado del Sistema</span>
-                                                        <button 
-                                                            onClick={() => setMagicEnabled(!magicEnabled)}
-                                                            className={`w-14 h-7 rounded-full p-1 transition-all duration-300 ${magicEnabled ? 'bg-purple-500 shadow-[0_0_10px_#a855f7]' : 'bg-slate-700'}`}
-                                                        >
-                                                            <div className={`bg-white w-5 h-5 rounded-full shadow-sm transform transition-transform duration-300 ${magicEnabled ? 'translate-x-7' : ''}`}></div>
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-                        </div>}
-
-                    </div>
-                </div>
-            );
-        };
-
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<BingoApp />);
-    </script>
-</body>
-</html>
+<body><div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef}=React;
+const THEMES={blue:{name:'Celeste',grad:'#00a6e8',accent:'#00a6e8',glow:'#00a6e8'},red:{name:'Rojo',grad:'#f20d2f',accent:'#f20d2f',glow:'#f20d2f'},green:{name:'Verde',grad:'#59bd00',accent:'#59bd00',glow:'#59bd00'},purple:{name:'Rosa',grad:'#ed075b',accent:'#ed075b',glow:'#ed075b'},orange:{name:'Naranja',grad:'#ff7900',accent:'#ff7900',glow:'#ff7900'},pink:{name:'Amarillo',grad:'#f4c400',accent:'#d19f00',glow:'#f4c400'}};
+const mulberry32=(a)=>()=>{let t=a+=0x6D2B79F5;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
+// Se conserva exactamente el generador original para que las series coincidan con los cartones impresos.
+const generateCardData=(sn)=>{
+ const rng=mulberry32(sn);const ranges=[[1,9],[10,19],[20,29],[30,39],[40,49],[50,59],[60,69],[70,79],[80,90]];
+ let rows=[[],[],[]],colsArr=Array(9).fill(0).map(()=>[]);
+ for(let c=0;c<9;c++){let[min,max]=ranges[c];let nums=new Set();while(nums.size<3)nums.add(Math.floor(rng()*(max-min+1))+min);let sorted=[...nums].sort((a,b)=>a-b);colsArr[c]=sorted;}
+ const grid=Array(3).fill(null).map(()=>Array(9).fill(0));const rowConfigs=[];
+ for(let r=0;r<3;r++){let cols=[0,1,2,3,4,5,6,7,8];for(let i=8;i>0;i--){const j=Math.floor(rng()*(i+1));[cols[i],cols[j]]=[cols[j],cols[i]];}rowConfigs.push(cols.slice(0,5).sort((a,b)=>a-b));}
+ const colNums=Array(9).fill(null).map(()=>[]);
+ for(let r=0;r<3;r++){rowConfigs[r].forEach(cIdx=>{const[min,max]=ranges[cIdx];let n;do{n=Math.floor(rng()*(max-min+1))+min;}while(colNums[cIdx].includes(n));colNums[cIdx].push(n);colNums[cIdx].sort((a,b)=>a-b);});}
+ for(let c=0;c<9;c++){const nums=colNums[c];const activeRows=[0,1,2].filter(r=>rowConfigs[r].includes(c));activeRows.forEach((r,i)=>{if(nums[i])grid[r][c]=nums[i];});}
+ return grid;
+};
+function App(){
+ const TOTAL_NUMBERS=90;const[drawnNumbers,setDrawnNumbers]=useState([]),[currentNumber,setCurrentNumber]=useState(null),[isAutoPlaying,setIsAutoPlaying]=useState(false),[gameSpeed,setGameSpeed]=useState(3000),[soundEnabled,setSoundEnabled]=useState(true),[gameOver,setGameOver]=useState(false),[showTools,setShowTools]=useState(false),[toolTab,setToolTab]=useState('check'),[checkSerial,setCheckSerial]=useState(''),[checkResult,setCheckResult]=useState(null),[printSerialStart,setPrintSerialStart]=useState(1000),[printCount,setPrintCount]=useState(4),[generatedCards,setGeneratedCards]=useState([]),[theme,setTheme]=useState('blue'),[showSettings,setShowSettings]=useState(false),[showFunMode,setShowFunMode]=useState(false),[funCardSerial,setFunCardSerial]=useState(''),[funModeEnabled,setFunModeEnabled]=useState(false),[voices,setVoices]=useState([]);
+ const timer=useRef(null);const T=THEMES[theme];
+ useEffect(()=>{const load=()=>setVoices(window.speechSynthesis?.getVoices()||[]);load();if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=load;},[]);
+ useEffect(()=>{if(isAutoPlaying&&!gameOver)timer.current=setInterval(drawBall,gameSpeed);else clearInterval(timer.current);return()=>clearInterval(timer.current)},[isAutoPlaying,drawnNumbers,gameSpeed,gameOver,funModeEnabled,funCardSerial,soundEnabled]);
+ const getBestVoice=(lang)=>{const available=window.speechSynthesis?.getVoices?.()||voices;if(lang==='es')return available.find(v=>v.lang?.toLowerCase()==='es-ar')||available.find(v=>['es-mx','es-us','es-419'].includes(v.lang?.toLowerCase()))||available.find(v=>v.lang?.toLowerCase().startsWith('es'));return available.find(v=>v.lang?.toLowerCase().startsWith('en'))};
+ const speak=(txt)=>{if(!soundEnabled)return;if(!('speechSynthesis'in window)||!window.SpeechSynthesisUtterance)return;const synth=window.speechSynthesis;synth.cancel();synth.resume?.();const es=getBestVoice('es'),u=new SpeechSynthesisUtterance(String(txt));if(es)u.voice=es;u.lang=es?.lang||'es-MX';synth.speak(u);if(typeof txt==='number'){const en=getBestVoice('en'),u2=new SpeechSynthesisUtterance(String(txt));if(en)u2.voice=en;u2.lang=en?.lang||'en-US';synth.speak(u2)}};
+ const drawBall=()=>{if(drawnNumbers.length>=TOTAL_NUMBERS){setGameOver(true);setIsAutoPlaying(false);speak('Fin del juego');return}let n;const serial=parseInt(funCardSerial,10);if(funModeEnabled&&serial>0){const targetCard=generateCardData(serial);const remaining=targetCard.flat().filter(num=>num!==0&&!drawnNumbers.includes(num));if(remaining.length&&Math.random()<0.5)n=remaining[Math.floor(Math.random()*remaining.length)]}if(!n){do{n=Math.floor(Math.random()*TOTAL_NUMBERS)+1}while(drawnNumbers.includes(n))}setDrawnNumbers(p=>[...p,n]);setCurrentNumber(n);speak(n)};
+ const resetGame=()=>{setIsAutoPlaying(false);setDrawnNumbers([]);setCurrentNumber(null);setGameOver(false);setCheckResult(null);speak('Reinicio')};
+ const handleCheckCard=()=>{const s=parseInt(checkSerial);if(!s)return;const g=generateCardData(s);let rowsRes=[],total=0;g.forEach(r=>{const matches=r.filter(n=>n!==0&&drawnNumbers.includes(n)).length;total+=matches;rowsRes.push({m:matches,s:matches===5?'Línea':matches===3?'Terna':'Nada'})});const prize=total===15?'¡BINGO!':rowsRes.some(r=>r.s==='Línea')?'¡LÍNEA!':rowsRes.some(r=>r.s==='Terna')?'¡TERNA!':'Sin Premio';setCheckResult({s,grid:g,analysis:{rows:rowsRes,mainPrize:prize}})};
+ const handlePrint=()=>{const cards=[];for(let i=0;i<Math.max(0,Math.min(300,Number(printCount)||0));i++){const s=(parseInt(printSerialStart)||0)+i;cards.push({s,g:generateCardData(s)})}setGeneratedCards(cards)};
+ const openPrintWindow=()=>{const chunks=[];for(let i=0;i<generatedCards.length;i+=3)chunks.push(generatedCards.slice(i,i+3));const w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para imprimir.');return}w.document.write(`<html><head><title>Cartones</title><style>@page{size:A4;margin:10mm}body{font-family:Arial,sans-serif;color:#111}.page{min-height:270mm;display:flex;flex-direction:column;justify-content:space-between;page-break-after:always;padding:10px;box-sizing:border-box}.page:last-child{page-break-after:auto}.card{border:3px solid #000;padding:15px;border-radius:12px}.head{display:flex;justify-content:space-between;margin-bottom:10px;font-weight:bold;border-bottom:2px solid #eee;padding-bottom:8px}.grid{display:grid;grid-template-columns:repeat(9,1fr);border:2px solid #000}.cell{border:1px solid #000;height:58px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800}.empty{background:#f0f0f0}@media print{.no-print{display:none}}</style></head><body><div class="no-print" style="text-align:center;padding:20px"><button onclick="window.print()" style="padding:10px 20px;background:#2563eb;color:white;border:0;border-radius:5px">🖨️ Imprimir / guardar PDF</button></div>${chunks.map(ch=>`<div class="page">${ch.map(c=>`<div class="card"><div class="head"><span style="color:#dc2626">BINGO ADRIÁN</span><span>Serie #${c.s}</span></div><div class="grid">${c.g.flat().map(n=>`<div class="cell ${n===0?'empty':''}">${n||''}</div>`).join('')}</div></div>`).join('')}</div>`).join('')}</body></html>`);w.document.close()};
+ const color=n=>n<=18?'#f20d2f':n<=36?'#ff7900':n<=54?'#59bd00':n<=72?'#00a6e8':'#ed075b';
+ const btn=(extra={})=>({border:0,cursor:'pointer',color:'white',fontWeight:800,borderRadius:16,padding:'14px 16px',...extra});
+ return <div style={{minHeight:'100vh',padding:16,background:'#ffffff'}}>
+ <main style={{maxWidth:1280,margin:'auto'}}><header style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,margin:'12px 0 28px',flexWrap:'wrap'}}><h1 style={{fontSize:'clamp(30px,5vw,48px)',fontWeight:900,letterSpacing:-2,margin:0,textShadow:'0 0 20px #ffffff30'}}><span style={{color:'#f20d2f',textShadow:'0 0 14px #f20d2f88'}}>B</span><span style={{color:'#ff7900',textShadow:'0 0 14px #ff790088'}}>I</span><span style={{color:'#59bd00',textShadow:'0 0 14px #59bd0088'}}>N</span><span style={{color:'#00a6e8',textShadow:'0 0 14px #00a6e888'}}>G</span><span style={{color:'#ed075b',textShadow:'0 0 14px #ed075b88'}}>O</span> <span style={{color:'#173b72',fontSize:'0.72em'}}>ADRIÁN</span></h1></header>
+ <div className="layout"><section className="panel controls"><div className="smallrow"><span>BOLAS: <b style={{color:'#173b72',fontSize:18}}>{drawnNumbers.length}</b> / 90</span><span>{currentNumber?'ÚLTIMA':'ESPERANDO'}</span></div>
+ <div style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',minHeight:245}}><div className={`ball ${currentNumber?'pop':''}`} style={{'--ball-color':currentNumber?color(currentNumber):'#f4f6fa',width:190,height:190,borderRadius:'50%',display:'grid',placeItems:'center',border:currentNumber?'none':'4px solid #d7dfeb'}}><span style={{fontSize:80,fontWeight:900,color:currentNumber?'#fff':'#64748b',textShadow:currentNumber?'0 2px 8px #0007':'none'}}>{currentNumber||'--'}</span></div><div style={{display:'flex',gap:10,marginTop:24}}>{drawnNumbers.slice(0,-1).slice(-5).reverse().map((n,i)=><span key={i} style={{width:42,height:42,borderRadius:'50%',display:'grid',placeItems:'center',fontWeight:800,color:'#fff',textShadow:'0 1px 3px #0005',background:color(n)}}>{n}</span>)}</div></div>
+ <div className="twocol"><button onClick={()=>setIsAutoPlaying(!isAutoPlaying)} style={btn({background:isAutoPlaying?'#f20d2f':'#00a6e8'})}>{isAutoPlaying?'⏸ PAUSAR':'▶ AUTO'}</button><button disabled={isAutoPlaying||gameOver} onClick={drawBall} style={btn({background:'#59bd00',opacity:(isAutoPlaying||gameOver)?0.55:1})}>SACAR ›</button></div>
+ <div className="twocol"><button onClick={resetGame} style={btn({background:'#ff7900'})}>⟲ REINICIAR</button><button onClick={()=>setShowSettings(true)} style={btn({background:'#ed075b'})}>⚙️ AJUSTES</button></div>
+</section>
+ <section className="panel board"><div className="balls-grid">{Array.from({length:90},(_,i)=>i+1).map(n=>{const active=drawnNumbers.includes(n),curr=currentNumber===n;return <div key={n} className={`num ${active?'called':''} ${curr?'glow':''}`} style={{'--glow-color':color(n),color:color(n),background:'#f8faff',borderColor:color(n)}}>{n}</div>})}</div></section></div></main>
+ {showTools&&<div className="overlay"><section className="modal"><header><h2 style={{color:'#00a6e8',textShadow:'0 0 12px #00a6e8,0 0 20px #ed075b55',margin:0}}>▤ GESTIÓN DE CARTONES</h2><button onClick={()=>setShowTools(false)} className="x">×</button></header><nav><button className={toolTab==='check'?'selected':''} onClick={()=>setToolTab('check')}>Verificar</button><button className={toolTab==='print'?'selected':''} onClick={()=>setToolTab('print')}>Imprimir</button></nav><div className="modalbody">{toolTab==='check'?<div><div className="twocol"><input type="number" placeholder="Nº de serie" value={checkSerial} onChange={e=>setCheckSerial(e.target.value)}/><button onClick={handleCheckCard} style={btn({background:'#00a6e8'})}>Verificar</button></div>{checkResult&&<div className="result"><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}><b>Cartón #{checkResult.s}</b><strong style={{color:checkResult.analysis.mainPrize.includes('!')?'#f20d2f':'#536987'}}>{checkResult.analysis.mainPrize}</strong></div>{checkResult.grid.map((r,i)=><div key={i} className="cardrow">{r.map((n,j)=><div key={j} className="cardcell" style={n===0?{background:'transparent'}:drawnNumbers.includes(n)?{background:color(n),color:'white',boxShadow:'0 0 9px '+color(n)}:{background:'#f8faff',color:color(n),border:'1px solid '+color(n)}}>{n||''}</div>)}</div>)}</div>}</div>:<div><div className="twocol"><label>SERIE INICIAL<input type="number" value={printSerialStart} onChange={e=>setPrintSerialStart(e.target.value)}/></label><label>CANTIDAD<input type="number" min="1" max="300" value={printCount} onChange={e=>setPrintCount(e.target.value)}/></label></div><button onClick={handlePrint} style={btn({width:'100%',background:'#ff7900',marginTop:20})}>1. GENERAR VISTA PREVIA</button>{generatedCards.length>0&&<button onClick={openPrintWindow} style={btn({width:'100%',background:'#59bd00',marginTop:12})}>2. IMPRIMIR / GUARDAR PDF</button>}</div>}</div></section></div>}
+ {showSettings&&<div className="overlay"><section className="modal settings"><header><h2 style={{margin:0}}>⚙️ AJUSTES</h2><button onClick={()=>setShowSettings(false)} className="x">×</button></header><div className="settings-actions"><button onClick={()=>{setShowSettings(false);setShowTools(true)}} style={btn({background:'#ed075b'})}>▤ CARTONES</button><button onClick={()=>setSoundEnabled(v=>!v)} style={btn({background:soundEnabled?'#59bd00':'#64748b'})}>{soundEnabled?'🔊 VOZ ACTIVADA':'🔇 ACTIVAR VOZ'}</button></div><div className="speed-panel"><label htmlFor="speed-slider">VELOCIDAD DEL SORTEO</label><input id="speed-slider" type="range" min="1000" max="15000" step="1000" value={16000-gameSpeed} onChange={e=>setGameSpeed(16000-Number(e.target.value))}/><div className="speed-labels"><span>LENTO</span><span>RÁPIDO</span></div></div><h3>ESTILO VISUAL</h3><div className="themes">{Object.entries(THEMES).map(([key,t])=><button key={key} title={t.name} onClick={()=>{setTheme(key);if(key==='pink')setShowFunMode(v=>!v);else setShowFunMode(false)}} style={{background:t.grad,outline:theme===key?'2px solid #173b72':'none'}}/>)}</div>{showFunMode&&<div className="funmode"><h3>🎉 MODO DIVERSIÓN</h3><p>Elige la serie de un cartón para darle más probabilidad de ganar. No garantiza el resultado.</p><label>SERIE DEL CARTÓN<input type="number" min="1" placeholder="Escribe el número de serie" value={funCardSerial} onChange={e=>{setFunCardSerial(e.target.value);if(!e.target.value)setFunModeEnabled(false)}}/></label><button disabled={!funCardSerial||Number(funCardSerial)<1} onClick={()=>setFunModeEnabled(v=>!v)} style={btn({background:funModeEnabled?'#f20d2f':'#59bd00',width:'100%',marginTop:12,opacity:!funCardSerial||Number(funCardSerial)<1?0.55:1})}>{funModeEnabled?'DESACTIVAR MODO DIVERSIÓN':'DAR MÁS PROBABILIDAD'}</button>{funModeEnabled&&<strong className="fun-active">ACTIVO · CARTÓN #{funCardSerial}</strong>}</div>}</section></div>}
+ <style>{`.layout{display:grid;grid-template-columns:minmax(300px,4fr) minmax(0,8fr);gap:24px}.panel{background:#1e293b99;border:1px solid #ffffff12;border-radius:30px;padding:26px;box-shadow:0 20px 50px #0003;backdrop-filter:blur(16px)}.controls{position:sticky;top:16px;height:max-content}.smallrow{display:flex;justify-content:space-between;color:#94a3b8;font-size:11px;font-weight:800;letter-spacing:1px}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.toolsrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.board{padding:28px}.balls-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:9px}.num{aspect-ratio:1;display:grid;place-items:center;border-radius:12px;background:#f8faff;color:#111827;border:2px solid transparent;font-weight:900;font-size:clamp(12px,1.6vw,20px);transition:.3s;text-shadow:0 0 1px currentColor,0 0 9px color-mix(in srgb,currentColor,transparent 65%);box-shadow:0 3px 8px #0005,inset 0 1px 0 #fff}.num.glow{transform:scale(1.16);z-index:1;background:#fff!important}.overlay{position:fixed;inset:0;background:#000b;backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}.modal{background:#0f172a;width:min(640px,100%);max-height:90vh;overflow:auto;border:1px solid #ffffff20;border-radius:26px;padding:24px;box-shadow:0 24px 80px #0008}.modal header{display:flex;justify-content:space-between;align-items:center}.x{border:0;color:white;background:#ffffff15;width:36px;height:36px;border-radius:50%;font-size:24px;cursor:pointer}.modal nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#0004;padding:5px;border-radius:14px;margin:20px 0}.modal nav button{background:transparent;color:#94a3b8;padding:12px;border:0;border-radius:11px;font-weight:800;cursor:pointer}.modal nav button.selected{background:#ffffff18;color:white}.modalbody input,.settings input{width:100%;background:#020617aa;border:1px solid #ffffff22;color:white;padding:13px;border-radius:12px;font:inherit;min-width:0}.modalbody label,.settings label{font-size:11px;font-weight:800;color:#94a3b8}.result{margin-top:22px;background:#ffffff0b;border:1px solid #ffffff18;border-radius:18px;padding:18px}.cardrow{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:5px}.cardcell{height:40px;display:grid;place-items:center;background:#ffffff12;border-radius:7px;font-weight:800;font-size:14px}.themes{display:flex;justify-content:space-between;gap:12px;background:#0004;padding:12px;border-radius:16px}.themes button{width:34px;height:34px;border:0;border-radius:50%;cursor:pointer}.settings h3{font-size:11px;letter-spacing:1px;color:#94a3b8;margin:24px 0 12px}.magic{margin-top:25px;padding:18px;background:#581c8722;border:1px solid #a855f744;border-radius:18px}.magic p{font-size:12px;color:#c4b5fd}.magic h3{color:#c084fc!important}@media(max-width:850px){.layout{grid-template-columns:1fr}.controls{position:static}.board{padding:18px}.balls-grid{gap:5px}.panel{padding:20px}}@media(max-width:420px){.balls-grid{gap:3px}.num{border-radius:7px}.panel{padding:15px}.cardcell{height:34px;font-size:12px}}.panel{border-color:#c084fc35;box-shadow:0 18px 50px #0007,0 0 24px #8b5cf633,inset 0 0 35px #ffffff05}.controls{box-shadow:0 18px 50px #0008,0 0 32px #ec489933,inset 0 0 35px #ffffff08}.board{box-shadow:0 18px 50px #0008,0 0 38px #3b82f644,inset 0 0 40px #3b82f411}.num.called{box-shadow:0 0 11px var(--glow-color),inset 0 0 14px color-mix(in srgb,var(--glow-color),transparent 75%)}.num.glow{transform:scale(1.16);z-index:1;background:#fff!important;box-shadow:0 0 14px var(--glow-color),0 0 32px var(--glow-color),0 0 56px color-mix(in srgb,var(--glow-color),transparent 45%),inset 0 0 18px color-mix(in srgb,var(--glow-color),transparent 55%)}.modal{border-color:#e879f955;box-shadow:0 24px 80px #000a,0 0 35px #a855f744}.result{border-color:#a3e63566;box-shadow:0 0 20px #84cc1644}.num.called{animation:cell-aura 3s ease-in-out infinite alternate}@keyframes cell-aura{from{filter:brightness(1);text-shadow:0 0 3px currentColor}to{filter:brightness(1.3);text-shadow:0 0 9px currentColor,0 0 18px currentColor}}@media(prefers-reduced-motion:reduce){.pop,.num.called{animation:none}button:not(.x){transition:none}}.panel{background:linear-gradient(145deg,#10275ce8,#07163ce8 48%,#171d52e8);border:1px solid #00a6e866;box-shadow:0 18px 50px #0008,0 0 24px #00a6e844,0 0 38px #ed075b22,inset 0 0 35px #ffffff08}.controls{border-color:#ed075b77;box-shadow:0 18px 50px #0008,0 0 30px #ed075b44,0 0 35px #ff790022,inset 0 0 38px #ffffff0a}.board{border-color:#00a6e888;box-shadow:0 18px 50px #0008,0 0 34px #00a6e855,0 0 35px #59bd0022,inset 0 0 40px #00a6e811}.smallrow{color:#dce8ff}.modal{background:linear-gradient(145deg,#10275c,#07163c 58%,#25123f);border:1px solid #ed075b88;box-shadow:0 24px 80px #000a,0 0 30px #f20d2f44,0 0 45px #00a6e833}.modal header{border-bottom:1px solid #ffffff1c;padding-bottom:14px}.modal nav{background:linear-gradient(100deg,#f20d2f55,#ff790055,#59bd0055,#00a6e855,#ed075b55);border:1px solid #ffffff22}.modal nav button.selected{background:linear-gradient(100deg,#f20d2f,#ff7900,#59bd00,#00a6e8,#ed075b);color:#fff;box-shadow:0 0 18px #ed075b77}.modalbody input,.settings input{background:#f8faff;color:#172554;border:2px solid #00a6e8aa;box-shadow:0 0 14px #00a6e833}.modalbody input::placeholder,.settings input::placeholder{color:#64748b}.modalbody label,.settings label{color:#dce8ff}.result{background:linear-gradient(135deg,#fff,#effaff);color:#172554;border:1px solid #59bd00aa;box-shadow:0 0 16px #59bd0044}.themes{background:linear-gradient(100deg,#f20d2f33,#ff790033,#59bd0033,#00a6e833,#ed075b33);border:1px solid #ffffff24}.settings h3{color:#ffe3f0}.magic{background:linear-gradient(135deg,#f20d2f22,#ff790022,#ed075b33);border-color:#ed075b99}.x{background:linear-gradient(135deg,#f20d2f,#ed075b);box-shadow:0 0 14px #ed075b77}.num.called{box-shadow:0 0 10px var(--glow-color),inset 0 0 14px color-mix(in srgb,var(--glow-color),transparent 75%)}.cardcell{background:#f8faff;color:#172554}.controls .smallrow b{color:#173b72;text-shadow:none}.panel{background:#fff;color:#172554;border:1px solid #d6e4f5;box-shadow:0 10px 28px #173b7218}.controls{border-color:#f3c1d2;box-shadow:0 10px 28px #ed075b16}.board{border-color:#b8e7f5;box-shadow:0 10px 28px #00a6e816}.smallrow{color:#465b7c}.modal{background:#fff;color:#172554;border:2px solid #00a6e8;box-shadow:0 18px 55px #173b7230}.modal header{border-color:#d8e5f3}.modal nav{background:#f2f6fc;border:1px solid #dbe6f2}.modal nav button{color:#173b72}.modal nav button.selected{background:#ed075b;color:#fff;box-shadow:0 3px 12px #ed075b44}.modalbody input,.settings input{background:#fff;color:#172554;border:2px solid #00a6e8;box-shadow:none}.modalbody label,.settings label,.settings h3{color:#334c72}.result{background:#fff;color:#172554;border:1px solid #59bd00;box-shadow:0 4px 14px #59bd0020}.themes{background:#f6f8fc;border:1px solid #dbe6f2}.magic{background:#fff5f8;border-color:#ed075b66}.magic p{color:#5e4671}.magic h3{color:#ed075b!important}.x{background:#ed075b;color:#fff;box-shadow:none}.overlay{background:#10234588}.settings{color:#172554}.cardcell{background:#f8faff;color:#172554}.num{box-shadow:0 2px 7px #173b7218,inset 0 1px 0 #fff}.num.called{box-shadow:0 0 10px var(--glow-color),inset 0 0 14px color-mix(in srgb,var(--glow-color),transparent 75%)}.num.glow{box-shadow:0 0 14px var(--glow-color),0 0 32px color-mix(in srgb,var(--glow-color),transparent 35%),inset 0 0 18px color-mix(in srgb,var(--glow-color),transparent 70%)}button:not(.x){box-shadow:0 3px 9px #173b7222}button:not(.x):hover:not(:disabled){filter:brightness(1.08);transform:translateY(-2px);box-shadow:0 5px 14px #173b7230}.funmode{margin-top:20px;padding:18px;border:2px solid #f4c400;border-radius:18px;background:#fffbea;box-shadow:0 4px 16px #f4c40022}.funmode h3{margin:0 0 10px;color:#9b7000}.funmode p{font-size:13px;line-height:1.5;color:#465b7c}.funmode label{display:block;color:#334c72;font-size:12px;font-weight:800}.funmode input{display:block;width:100%;margin-top:8px;background:#fff;border:2px solid #f4c400;border-radius:12px;padding:12px;color:#172554;font:inherit}.fun-active{display:block;margin-top:12px;text-align:center;color:#b90e2b;font-size:12px;letter-spacing:.4px}.controls .twocol>button{width:100%;height:56px;padding:12px 8px;display:flex;align-items:center;justify-content:center;font-size:14px}.settings-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}.speed-panel{padding:14px;border:1px solid #dbe6f2;border-radius:14px;background:#f8faff}.speed-panel label{display:block;color:#334c72;font-size:11px;font-weight:900;letter-spacing:.6px}.speed-panel input{width:100%;margin-top:12px;accent-color:#00a6e8}.speed-labels{display:flex;justify-content:space-between;color:#64748b;font-size:10px;font-weight:800;margin-top:4px}`}</style>
+ </div>
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script></body></html>
